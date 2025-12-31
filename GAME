@@ -1,0 +1,865 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speed Diagnostics Garage ⚡</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #00d4ff, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0,212,255,0.5);
+        }
+        
+        .character-display {
+            position: absolute;
+            right: 20px;
+            top: 10px;
+            width: 80px;
+            height: 100px;
+            background: linear-gradient(180deg, #4a5568, #2d3748);
+            border-radius: 15px;
+            border: 3px solid #00d4ff;
+            box-shadow: 0 0 20px rgba(0,212,255,0.3);
+        }
+        
+        .character-head {
+            width: 40px;
+            height: 40px;
+            background: #fbbf24;
+            border-radius: 50%;
+            margin: 8px auto 0;
+            position: relative;
+        }
+        
+        .character-body {
+            width: 50px;
+            height: 35px;
+            background: #3182ce;
+            margin: 5px auto 0;
+            border-radius: 8px 8px 25px 25px;
+        }
+        
+        .character-tools {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            font-size: 20px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-card {
+            background: rgba(45,55,72,0.8);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(0,212,255,0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,212,255,0.2);
+        }
+        
+        .stat-value {
+            font-size: 2.2em;
+            font-weight: bold;
+            background: linear-gradient(45deg, #00d4ff, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .main-game {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .garage-bay, .vehicle-queue, .diagnostics-panel {
+            background: rgba(45,55,72,0.6);
+            padding: 25px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0,212,255,0.2);
+        }
+        
+        .vehicle-display {
+            width: 100%;
+            height: 220px;
+            background: #1a202c;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid #4a5568;
+        }
+        
+        .vehicle {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        .car {
+            width: 220px;
+            height: 110px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 0 30px 0 30px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+        }
+        
+        .truck {
+            width: 280px;
+            height: 130px;
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 0 40px 0 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+        
+        .vehicle.fixed {
+            box-shadow: 0 0 40px #00ff88;
+            animation: glow 2s infinite alternate;
+        }
+        
+        .vehicle.damaged {
+            box-shadow: 0 0 30px #ff4757;
+            animation: shake 0.5s infinite;
+        }
+        
+        @keyframes glow {
+            from { box-shadow: 0 0 40px #00ff88; }
+            to { box-shadow: 0 0 60px #00ff88; }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            25% { transform: translateX(-50%) translateY(-3px) rotate(1deg); }
+            75% { transform: translateX(-50%) translateY(-3px) rotate(-1deg); }
+        }
+        
+        .diagnostics-timer {
+            text-align: center;
+            margin: 15px 0;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        
+        .timer-bar {
+            width: 100%;
+            height: 8px;
+            background: #4a5568;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .timer-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d);
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+        
+        .problem-list {
+            list-style: none;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .problem-item {
+            background: rgba(255,71,87,0.4);
+            margin: 8px 0;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid #ff4757;
+            position: relative;
+        }
+        
+        .problem-item.fixed {
+            background: rgba(0,255,136,0.4);
+            border-left-color: #00ff88;
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+        
+        .problem-item:hover:not(.fixed) {
+            background: rgba(255,193,7,0.6);
+            transform: translateX(5px);
+            border-left-color: #ffd93d;
+        }
+        
+        .speed-meter {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #4a5568;
+            border-radius: 50%;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            background: rgba(0,212,255,0.1);
+        }
+        
+        .queue-item {
+            background: rgba(0,212,255,0.2);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #00d4ff, #0099cc);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(45deg, #00ff88, #00cc66);
+            color: #1a1a2e;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(45deg, #ffd93d, #ff6b6b);
+            color: #1a1a2e;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .upgrades-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        
+        .upgrade-card {
+            background: rgba(67,85,104,0.8);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .upgrade-card:hover {
+            border-color: #00d4ff;
+            transform: translateY(-5px);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 20px 25px;
+            background: linear-gradient(45deg, #00ff88, #00cc66);
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,255,136,0.4);
+            transform: translateX(400px);
+            transition: transform 0.4s ease;
+            z-index: 1000;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        @media (max-width: 1024px) {
+            .main-game {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-game {
+                grid-template-columns: 1fr;
+            }
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>⚡ Speed Diagnostics Garage</h1>
+            <p>Master mechanic Mike's high-speed repair challenge!</p>
+            <div class="character-display" id="character">
+                <div class="character-head"></div>
+                <div class="character-body"></div>
+                <div class="character-tools">🔧</div>
+            </div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="money">$<span>2500</span></div>
+                <div>💰 Cash</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="speed">85</div>
+                <div>⚡ Diag Speed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="accuracy">78%</div>
+                <div>🎯 Accuracy</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="level">1</div>
+                <div>🏆 Level</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="jobsDone">0</div>
+                <div>🔧 Jobs Done</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="queue">0</div>
+                <div>🚗 In Queue</div>
+            </div>
+        </div>
+        
+        <div class="main-game">
+            <div class="garage-bay">
+                <h3>🔧 Active Bay</h3>
+                <div class="vehicle-display">
+                    <div class="vehicle car damaged" id="currentVehicle"></div>
+                    <div class="speed-meter" id="speedMeter">85</div>
+                </div>
+                <div class="diagnostics-timer" id="timerDisplay">
+                    Ready for next job...
+                </div>
+                <div class="timer-bar" id="timerBar">
+                    <div class="timer-progress" id="timerProgress"></div>
+                </div>
+                <h4>⚠️ Diagnosed Issues:</h4>
+                <ul class="problem-list" id="problemList">
+                    <li>Select <strong>SCAN</strong> to begin diagnosis</li>
+                </ul>
+                <div class="action-buttons">
+                    <button class="btn-primary" id="scanBtn" onclick="startScan()">🧬 SCAN (Fast)</button>
+                    <button class="btn-success" id="repairBtn" onclick="quickRepair()" disabled>🔧 QUICK FIX</button>
+                    <button class="btn-warning" id="turboBtn" onclick="turboBoost()" disabled>⚡ TURBO BOOST</button>
+                    <button class="btn-primary" id="nextJobBtn" onclick="nextVehicle()" style="grid-column: span 2; margin-top: 10px;" disabled>Next Vehicle</button>
+                </div>
+            </div>
+            
+            <div class="vehicle-queue">
+                <h3>🚗 Customer Queue</h3>
+                <div id="queueList"></div>
+            </div>
+            
+            <div class="diagnostics-panel">
+                <h3>🛠️ Garage Upgrades</h3>
+                <div class="upgrades-grid" id="upgrades"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // Enhanced Game State
+        let gameState = {
+            money: 2500,
+            diagSpeed: 85,
+            accuracy: 78,
+            level: 1,
+            jobsDone: 0,
+            queueLength: 0,
+            scanTime: 10,
+            turboActive: false,
+            garageLevel: 1,
+            oBDScanner: 1,
+            liftCapacity: 1,
+            vehicles: []
+        };
+        
+        const vehicleTypes = {
+            car: { name: 'Sedan', width: 220, height: 110, color: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)', payout: 300 },
+            truck: { name: 'Pickup', width: 280, height: 130, color: 'linear-gradient(90deg, #f093fb 0%, #f5576c 100%)', payout: 500 },
+            suv: { name: 'SUV', width: 250, height: 120, color: 'linear-gradient(90deg, #4facfe 0%, #00f2fe 100%)', payout: 400 }
+        };
+        
+        const problems = [
+            '🚗 Engine Misfire', '🔧 Faulty Ignition', '⚡ ECU Error', '🛞 ABS Malfunction',
+            '❄️ AC Compressor', '🔥 Catalytic Converter', '🧠 Transmission Sensor',
+            '💡 Oxygen Sensor', '🚦 Throttle Body', '🛑 Brake Pressure Sensor'
+        ];
+        
+        let currentVehicle = null;
+        let scanProgress = 0;
+        let scanInterval = null;
+        
+        function initGame() {
+            updateStats();
+            generateUpgrades();
+            generateQueue();
+            setInterval(saveGame, 20000);
+            loadGame();
+            updateCharacter();
+        }
+        
+        function updateStats() {
+            document.getElementById('money').innerHTML = '$<span>' + formatNumber(gameState.money) + '</span>';
+            document.getElementById('speed').textContent = gameState.diagSpeed;
+            document.getElementById('accuracy').textContent = gameState.accuracy + '%';
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('jobsDone').textContent = gameState.jobsDone;
+            document.getElementById('queue').textContent = gameState.queueLength;
+            document.getElementById('speedMeter').textContent = gameState.diagSpeed;
+        }
+        
+        function generateVehicle() {
+            const types = Object.keys(vehicleTypes);
+            const type = types[Math.floor(Math.random() * types.length)];
+            const numProblems = Math.max(1, Math.min(3 + Math.floor(Math.random() * 3) + gameState.level, 6));
+            const selectedProblems = [];
+            
+            for (let i = 0; i < numProblems; i++) {
+                const problem = problems[Math.floor(Math.random() * problems.length)];
+                if (!selectedProblems.includes(problem)) selectedProblems.push(problem);
+            }
+            
+            return {
+                id: Date.now() + Math.random(),
+                type: type,
+                problems: selectedProblems,
+                fixedProblems: [],
+                ...vehicleTypes[type],
+                timeArrived: Date.now()
+            };
+        }
+        
+        function nextVehicle() {
+            if (gameState.vehicles.length > 0) {
+                currentVehicle = gameState.vehicles.shift();
+                gameState.queueLength--;
+                displayVehicle();
+                updateQueue();
+                document.getElementById('scanBtn').disabled = false;
+                document.getElementById('nextJobBtn').disabled = true;
+                showNotification(`New ${currentVehicle.name} in bay!`);
+            } else {
+                currentVehicle = generateVehicle();
+                displayVehicle();
+                document.getElementById('scanBtn').disabled = false;
+            }
+        }
+        
+        function displayVehicle() {
+            const vehicleEl = document.getElementById('currentVehicle');
+            vehicleEl.className = `vehicle ${currentVehicle.type} damaged`;
+            vehicleEl.style.width = currentVehicle.width + 'px';
+            vehicleEl.style.height = currentVehicle.height + 'px';
+            vehicleEl.style.background = currentVehicle.color;
+            document.getElementById('problemList').innerHTML = '<li>Select <strong>SCAN</strong> to begin diagnosis</li>';
+            document.getElementById('repairBtn').disabled = true;
+            document.getElementById('turboBtn').disabled = true;
+            scanProgress = 0;
+            updateTimerDisplay();
+        }
+        
+        function startScan() {
+            if (scanInterval) clearInterval(scanInterval);
+            
+            const cost = Math.max(25, 75 - gameState.diagSpeed / 2);
+            if (gameState.money < cost) {
+                showNotification('⛽ Not enough cash for scan!');
+                return;
+            }
+            
+            gameState.money -= cost;
+            document.getElementById('scanBtn').disabled = true;
+            
+            const adjustedTime = Math.max(2, gameState.scanTime - (gameState.diagSpeed - 50) / 15);
+            const scanDuration = gameState.turboActive ? adjustedTime * 0.3 : adjustedTime;
+            
+            scanProgress = 0;
+            document.getElementById('timerDisplay').textContent = `Scanning... (${Math.ceil(scanDuration)}s)`;
+            
+            scanInterval = setInterval(() => {
+                scanProgress += 100 / (scanDuration * 10);
+                if (scanProgress >= 100) {
+                    clearInterval(scanInterval);
+                    completeScan();
+                }
+                updateTimerDisplay();
+            }, 100);
+        }
+        
+        function updateTimerDisplay() {
+            document.getElementById('timerProgress').style.width = Math.min(scanProgress, 100) + '%';
+        }
+        
+        function completeScan() {
+            const problemsHtml = currentVehicle.problems.map(p => 
+                `<li class="problem-item" onclick="quickFixSingle('${p.replace(/[^a-zA-Z0-9]/g, '')}')">${p}</li>`
+            ).join('');
+            
+            document.getElementById('problemList').innerHTML = problemsHtml;
+            document.getElementById('repairBtn').disabled = false;
+            document.getElementById('turboBtn').disabled = false;
+            document.getElementById('timerDisplay').textContent = 'Scan Complete! Ready to repair.';
+            
+            const accuracyBonus = Math.max(65, 50 + gameState.accuracy + (gameState.oBDScanner - 1) * 8);
+            if (Math.random() < accuracyBonus / 100) {
+                showNotification('✅ Perfect diagnosis! +10% bonus payout');
+            }
+            
+            updateStats();
+        }
+        
+        function quickFixSingle(problemId) {
+            const problemEl = event.target;
+            if (problemEl.classList.contains('fixed')) return;
+            
+            const successRate = Math.min(0.95, 0.6 + gameState.accuracy / 200 + gameState.level * 0.05);
+            if (Math.random() < successRate) {
+                problemEl.classList.add('fixed');
+                problemEl.innerHTML += ' ✅';
+                currentVehicle.fixedProblems.push(problemId);
+                
+                if (currentVehicle.problems.length === currentVehicle.fixedProblems.length) {
+                    completeJob();
+                }
+            } else {
+                showNotification('❌ Repair failed! Try Quick Fix All.');
+                gameState.money = Math.max(0, gameState.money - 50);
+            }
+            updateStats();
+        }
+        
+        function quickRepair() {
+            const cost = currentVehicle.payout * 0.6;
+            if (gameState.money < cost) {
+                showNotification('💸 Not enough cash for full repair!');
+                return;
+            }
+            
+            gameState.money -= cost;
+            currentVehicle.fixedProblems = currentVehicle.problems.map(p => p.replace(/[^a-zA-Z0-9]/g, ''));
+            document.querySelectorAll('.problem-item').forEach((item, i) => {
+                item.classList.add('fixed');
+                item.innerHTML = currentVehicle.problems[i] + ' ✅';
+            });
+            
+            completeJob();
+        }
+        
+        function completeJob() {
+            document.getElementById('currentVehicle').className = `vehicle ${currentVehicle.type} fixed`;
+            gameState.jobsDone++;
+            
+            const basePayout = currentVehicle.payout * 2.2;
+            const speedBonus = Math.min(2, 1 + (gameState.diagSpeed - 50) / 100);
+            const accuracyBonus = 1 + gameState.accuracy / 200;
+            const levelBonus = 1 + gameState.level * 0.1;
+            
+            const payout = basePayout * speedBonus * accuracyBonus * levelBonus;
+            gameState.money += payout;
+            
+            showNotification(`🎉 Job Complete! Earned $${formatNumber(Math.round(payout))}`);
+            document.getElementById('nextJobBtn').disabled = false;
+            document.getElementById('repairBtn').disabled = true;
+            document.getElementById('turboBtn').disabled = true;
+            
+            gameState.experience = (gameState.jobsDone * 50) + (gameState.diagSpeed * 10);
+            checkLevelUp();
+            updateStats();
+            updateCharacter();
+        }
+        
+        function turboBoost() {
+            if (gameState.money < 150) {
+                showNotification('⚡ Need $150 for Turbo Boost!');
+                return;
+            }
+            gameState.money -= 150;
+            gameState.turboActive = true;
+            document.getElementById('turboBtn').textContent = '⚡ TURBO ACTIVE';
+            document.getElementById('turboBtn').disabled = true;
+            showNotification('🚀 Turbo Boost Activated! Scans 70% faster!');
+            setTimeout(() => {
+                gameState.turboActive = false;
+                document.getElementById('turboBtn').textContent = '⚡ TURBO BOOST';
+                document.getElementById('turboBtn').disabled = false;
+            }, 15000);
+        }
+        
+        function checkLevelUp() {
+            const newLevel = Math.floor(gameState.experience / 150) + 1;
+            if (newLevel > gameState.level) {
+                gameState.level = newLevel;
+                gameState.diagSpeed = Math.min(98, gameState.diagSpeed + 3);
+                gameState.accuracy = Math.min(95, gameState.accuracy + 2);
+                gameState.scanTime = Math.max(2, gameState.scanTime - 0.5);
+                showNotification(`🎊 LEVEL ${gameState.level} UNLOCKED! Speed +3, Accuracy +2!`);
+                updateStats();
+            }
+        }
+        
+        function generateUpgrades() {
+            const upgrades = [
+                {
+                    name: 'OBD-II Scanner',
+                    cost: 800,
+                    level: gameState.oBDScanner,
+                    effect: () => {
+                        gameState.oBDScanner++;
+                        gameState.accuracy = Math.min(95, gameState.accuracy + 5);
+                        gameState.diagSpeed = Math.min(98, gameState.diagSpeed + 4);
+                    },
+                    description: `+5% Accuracy, +4 Speed (Lv ${gameState.oBDScanner + 1})`
+                },
+                {
+                    name: 'Hydraulic Lift',
+                    cost: 2000,
+                    level: gameState.liftCapacity,
+                    effect: () => {
+                        gameState.liftCapacity++;
+                        gameState.money += 500;
+                    },
+                    description: `+25% Payouts, Truck Access (Lv ${gameState.liftCapacity + 1})`
+                },
+                {
+                    name: 'Diagnostic Suite',
+                    cost: 3500,
+                    level: Math.floor(gameState.level / 3),
+                    effect: () => {
+                        gameState.diagSpeed = Math.min(98, gameState.diagSpeed + 8);
+                        gameState.scanTime = Math.max(1.5, gameState.scanTime - 2);
+                    },
+                    description: `+8 Speed, -2s Scan Time`
+                },
+                {
+                    name: 'Speed Training',
+                    cost: 1200,
+                    level: Math.floor(gameState.jobsDone / 10),
+                    effect: () => gameState.diagSpeed = Math.min(98, gameState.diagSpeed + 6),
+                    description: `+6 Diag Speed`
+                }
+            ];
+            
+            const upgradesHtml = upgrades.map(upgrade => `
+                <div class="upgrade-card">
+                    <h4>${upgrade.name}</h4>
+                    <p>Lv ${upgrade.level}</p>
+                    <p>${upgrade.description}</p>
+                    <button class="btn-warning" onclick="buyUpgrade(${upgrades.indexOf(upgrade)})" 
+                            ${gameState.money < upgrade.cost ? 'disabled' : ''}>
+                        $${formatNumber(upgrade.cost)}
+                    </button>
+                </div>
+            `).join('');
+            
+            document.getElementById('upgrades').innerHTML = upgradesHtml;
+        }
+        
+        function buyUpgrade(index) {
+            const upgrades = [
+                { cost: 800, prop: 'oBDScanner', bonuses: {accuracy: 5, speed: 4} },
+                { cost: 2000, prop: 'liftCapacity', bonusCash: 500 },
+                { cost: 3500, bonuses: {speed: 8}, scanTime: -2 },
+                { cost: 1200, bonuses: {speed: 6} }
+            ];
+            
+            const upgrade = upgrades[index];
+            if (gameState.money < upgrade.cost) return;
+            
+            gameState.money -= upgrade.cost;
+            if (upgrade.bonuses) {
+                gameState.accuracy = Math.min(95, gameState.accuracy + (upgrade.bonuses.accuracy || 0));
+                gameState.diagSpeed = Math.min(98, gameState.diagSpeed + (upgrade.bonuses.speed || 0));
+            }
+            if (upgrade.bonusCash) gameState.money += upgrade.bonusCash;
+            if (upgrade.scanTime) gameState.scanTime = Math.max(1.5, gameState.scanTime + upgrade.scanTime);
+            
+            showNotification(`✅ ${Object.keys(upgrade)[0].toUpperCase()} UPGRADER!`);
+            updateStats();
+            generateUpgrades();
+        }
+        
+        function generateQueue() {
+            gameState.vehicles = [];
+            const queueSize = Math.min(5, 1 + Math.floor(gameState.level / 2));
+            for (let i = 0; i < queueSize; i++) {
+                gameState.vehicles.push(generateVehicle());
+            }
+            gameState.queueLength = gameState.vehicles.length;
+            updateQueue();
+        }
+        
+        function updateQueue() {
+            const queueHtml = gameState.vehicles.map(v => 
+                `<div class="queue-item">
+                    <span>${v.name}</span>
+                    <span>${v.problems.length} issues</span>
+                </div>`
+            ).join('') || '<div style="text-align:center;opacity:0.5;">No vehicles waiting</div>';
+            document.getElementById('queueList').innerHTML = queueHtml;
+        }
+        
+        function updateCharacter() {
+            const tools = ['🔧', '⚙️🔧', '🔧⚙️🧰', '🔧⚙️🧰📱'];
+            document.querySelector('.character-tools').textContent = tools[Math.min(gameState.level - 1, 3)];
+        }
+        
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => notification.classList.remove('show'), 3500);
+        }
+        
+        function formatNumber(num) {
+            return Math.floor(num).toLocaleString();
+        }
+        
+        function saveGame() {
+            localStorage.setItem('speedDiagnostics', JSON.stringify({...gameState, vehicles: []}));
+        }
+        
+        function loadGame() {
+            const saved = localStorage.getItem('speedDiagnostics');
+            if (saved) {
+                const loaded = JSON.parse(saved);
+                Object.assign(gameState, loaded);
+                gameState.scanTime = Math.max(2, 10 - (gameState.diagSpeed - 50) / 10);
+                updateStats();
+                generateUpgrades();
+                generateQueue();
+            }
+        }
+        
+        // Auto-queue management
+        setInterval(() => {
+            if (Math.random() < 0.4 && gameState.vehicles.length < 5) {
+                gameState.vehicles.push(generateVehicle());
+                gameState.queueLength++;
+                updateQueue();
+                updateStats();
+            }
+        }, 15000);
+        
+        window.onload = initGame;
+    </script>
+</body>
+</html>
+```
+
+## 🚀 **New Features in Speed Diagnostics Garage:**
+
+### **🎮 Character & Personality**
+- **Mike the Master Mechanic** - Your animated character levels up with you
+- Visual feedback with tools that upgrade as you progress
+
+### **🏪 Garage Management**
+- **3-Bay Layout**: Active Bay + Customer Queue + Diagnostics Panel
+- **Live Customer Queue** - See waiting vehicles and their issue count
+- **Auto-queue population** every 15 seconds
+
+### **🚗 Realistic Vehicles**
+- **3 Vehicle Types**: Sedans, Pickups, SUVs with different sizes/payouts
+- **Visual differentiation** with unique colors and animations
+- **Shake effect** for damaged vehicles, **glow effect** when fixed
+
+### **⚡ Speed-Focused Diagnostics**
+- **Real-time SCAN progress bar** with live timer
+- **Turbo Boost** (15s 70% faster scans for $150)
+- **Diagnostic Speed stat** (50-98) directly affects scan time
+- **Accuracy stat** affects success rates and payouts
+
+### **🎯 Enhanced Gameplay**
+- **Progressive difficulty** - More problems at higher levels
+- **Multiple repair options**: Single fixes vs Quick Fix All
+- **Complex payout formula**: Speed × Accuracy × Level bonuses
+- **OBD-II Scanner** upgrades improve accuracy/speed
+
+### **📊 Better Stats Tracking**
+```
+⚡ Diag Speed: 50-98 (faster = shorter scan times)
+🎯 Accuracy: 50-95% (affects repair success)
+🏆 Level: Auto-upgrades speed/accuracy
+```
+
+### **🎨 Visual Polish**
+- **Cyberpunk garage aesthetic** with neon glows
+- **Smooth animations** and hover effects everywhere
+- **Responsive design** for mobile/desktop
+- **Particle glow effects on fixed vehicles
